@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tube2Manual</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:         #F5F5F0;
+      --surface:    #FFFFFF;
+      --surface2:   #FAFAF8;
+      --border:     #E4E4DC;
+      --border2:    #D0D0C8;
+      --accent:     #3B5BDB;
+      --accent-dim: #EEF2FF;
+      --accent-hov: #2F4AC7;
+      --success:    #2E7D32;
+      --success-bg: #F0FBF1;
+      --error:      #C62828;
+      --error-bg:   #FFF5F5;
+      --warn:       #E65100;
+      --warn-bg:    #FFF8F0;
+      --text:       #1A1A1A;
+      --text2:      #444444;
+      --text3:      #888888;
+      --radius-sm:  6px;
+      --radius:     12px;
+      --radius-lg:  16px;
+      --shadow:     0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+      --shadow-sm:  0 1px 2px rgba(0,0,0,.06);
+      --font:       'Noto Sans JP', sans-serif;
+      --mono:       'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-logo {
+      width: 30px; height: 30px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+    }
+    .topbar-logo svg { width: 16px; height: 16px; fill: white; }
+    .topbar-title { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -.3px; }
+    .topbar-sub   { font-size: 12px; color: var(--text3); margin-left: 2px; }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* ── SETTINGS PANEL ── */
+    .settings-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height .35s ease;
+    }
+    .settings-bar.open { max-height: 200px; }
+    .settings-inner {
+      padding: 16px 28px 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; }
+
+    /* ── LAYOUT ── */
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 0;
+    }
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+      height: calc(100vh - 57px);
+      position: sticky;
+      top: 57px;
+    }
+    .output-col {
+      padding: 24px 28px;
+      overflow-y: auto;
+      max-height: calc(100vh - 57px);
+    }
+
+    /* ── SECTION HEADER ── */
+    .sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sec-title svg { width: 12px; height: 12px; }
+
+    /* ── FORM ELEMENTS ── */
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface2);
+      transition: border-color .15s, box-shadow .15s;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,91,219,.12);
+      background: #fff;
+    }
+    input::placeholder, textarea::placeholder { color: var(--text3); }
+
+    .input-area {
+      width: 100%;
+      height: 130px;
+      resize: vertical;
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    /* ── MODE TABS ── */
+    .mode-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+    }
+    .mode-tab {
+      flex: 1;
+      padding: 6px;
+      border: none;
+      border-radius: 4px;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text3);
+      transition: all .15s;
+    }
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 2px 8px rgba(59,91,219,.3);
+    }
+    .btn-primary:hover { background: var(--accent-hov); box-shadow: 0 4px 12px rgba(59,91,219,.35); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { background: #A0AEC0; box-shadow: none; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text2);
+      border: 1px solid var(--border2);
+    }
+    .btn-ghost:hover { background: var(--bg); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+    .btn-icon {
+      padding: 7px;
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text3);
+      transition: all .15s;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-icon:hover { background: var(--bg); color: var(--text); }
+    .btn-icon svg { width: 15px; height: 15px; }
+
+    /* ── VIDEO ID BADGE ── */
+    .vid-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      background: var(--success-bg);
+      border: 1px solid #C8E6C9;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--success);
+      margin-top: 6px;
+    }
+    .vid-badge.show { display: flex; }
+
+    /* ── CREATOR LIST ── */
+    .creator-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      margin-bottom: 6px;
+      color: var(--text2);
+      transition: border-color .15s;
+    }
+    .creator-item:hover { border-color: var(--accent); }
+    .creator-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text3);
+      font-size: 16px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .creator-del:hover { color: var(--error); }
+    .creator-add-row { display: flex; gap: 6px; margin-top: 8px; }
+
+    /* ── HISTORY ── */
+    .history-item {
+      padding: 8px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      margin-bottom: 5px;
+      color: var(--text2);
+      cursor: default;
+    }
+    .history-date { color: var(--text3); font-size: 10px; margin-bottom: 2px; }
+    .history-empty { color: var(--text3); font-size: 12px; text-align: center; padding: 12px 0; }
+
+    /* ── OUTPUT PANEL ── */
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .output-title { font-size: 15px; font-weight: 700; color: var(--text2); display: flex; align-items: center; gap: 8px; }
+    .output-actions { display: flex; gap: 8px; }
+
+    .output-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 480px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* ── LOADING STATE ── */
+    .loading-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 60px 20px;
+    }
+    .loading-wrap.show { display: flex; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-steps { list-style: none; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+    .loading-steps li { font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 8px; }
+    .loading-steps li.done { color: var(--success); }
+    .loading-steps li.active { color: var(--accent); font-weight: 600; }
+    .step-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 80px 20px;
+      color: var(--text3);
+    }
+    .empty-icon {
+      width: 48px; height: 48px;
+      background: var(--bg);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+    }
+    .empty-icon svg { width: 22px; height: 22px; color: var(--text3); }
+    .empty-state p { font-size: 13px; text-align: center; line-height: 1.7; }
+
+    /* ── ERROR STATE ── */
+    .error-box {
+      margin: 20px;
+      padding: 14px 16px;
+      background: var(--error-bg);
+      border: 1px solid #FFCDD2;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--error);
+      white-space: pre-wrap;
+      line-height: 1.7;
+    }
+    .error-box strong { display: block; margin-bottom: 6px; }
+
+    /* ── MARKDOWN OUTPUT ── */
+    .md-output {
+      padding: 28px 32px;
+      line-height: 1.8;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .md-output h1 { font-size: 20px; font-weight: 700; margin: 0 0 8px; color: var(--text); }
+    .md-output h2 { font-size: 16px; font-weight: 700; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--border); color: var(--text); }
+    .md-output h3, .md-output h4 { font-size: 14px; font-weight: 700; margin: 16px 0 8px; color: var(--text2); }
+    .md-output p  { margin: 8px 0; }
+    .md-output ul, .md-output ol { margin: 8px 0 8px 20px; }
+    .md-output li { margin: 4px 0; }
+    .md-output strong { font-weight: 700; }
+    .md-output code {
+      font-family: var(--mono);
+      background: var(--bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .md-output blockquote {
+      margin: 12px 0;
+      padding: 10px 14px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-dim);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      color: var(--text2);
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-right: 8px;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all .2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── BADGE COUNT ── */
+    .count-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+      margin-left: 4px;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .main { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .settings-inner { grid-template-columns: 1fr; }
+      .output-col { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 24 24"><path d="M10 15l5.19-3L10 9v6m11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg>
+    </div>
+    <div>
+      <div class="topbar-title">Tube2Manual</div>
+      <div class="topbar-sub">YouTube動画 → 操作手順書 自動生成</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost btn-sm" onclick="toggleSettings()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      設定
+    </button>
+  </div>
+</header>
+
+<!-- SETTINGS PANEL -->
+<div class="settings-bar" id="settingsBar">
+  <div class="settings-inner">
+    <div class="field-group">
+      <label class="field-label">GAS Web App URL</label>
+      <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Gemini API Key</label>
+      <input type="password" id="apiKey" placeholder="AIza…">
+    </div>
+    <button class="btn btn-primary" style="width:auto; padding:9px 20px;" onclick="saveSettings()">保存</button>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- INPUT SECTION -->
+    <section>
+      <div class="sec-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        入力
+      </div>
+
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabUrl" onclick="switchMode('url')">🔗 YouTube URL</button>
+        <button class="mode-tab" id="tabText" onclick="switchMode('text')">📄 テキスト貼付</button>
+      </div>
+
+      <textarea class="input-area" id="inputArea"
+        placeholder="https://www.youtube.com/watch?v=…"></textarea>
+
+      <div class="vid-badge" id="vidBadge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        <span id="vidId"></span>
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:12px;" id="genBtn" onclick="generate()">
+        マニュアルを生成 ✨
+      </button>
+    </section>
+
+    <!-- CREATORS -->
+    <section>
+      <div class="sec-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        クリエイター登録
+        <span class="count-badge" id="creatorCount">0</span>
+      </div>
+      <div id="creatorList"></div>
+      <div class="creator-add-row">
+        <input type="text" id="newCreator" placeholder="チャンネル名を入力…"
+          onkeydown="if(event.key==='Enter') addCreator()">
+        <button class="btn btn-ghost btn-sm" onclick="addCreator()">追加</button>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section>
+      <div class="sec-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        生成履歴
+        <span class="count-badge" id="histCount">0</span>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+  </aside>
+
+  <!-- OUTPUT COLUMN -->
+  <div class="output-col">
+    <div class="output-header">
+      <div class="output-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        生成されたマニュアル
+      </div>
+      <div class="output-actions" id="outputActions" style="display:none;">
+        <button class="btn-icon" onclick="copyOutput()" title="コピー">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="btn-icon" onclick="downloadOutput()" title="テキスト保存">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="btn-icon" onclick="clearOutput()" title="クリア">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="output-card" id="outputCard">
+
+      <!-- EMPTY -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <p>URLまたは文字起こしテキストを入力して<br>「マニュアルを生成」を押してください</p>
+        <p style="font-size:11px; color:#aaa;">字幕のある YouTube 動画であれば<br>自動で文字起こしを取得します</p>
+      </div>
+
+      <!-- LOADING -->
+      <div class="loading-wrap" id="loadingWrap">
+        <div class="spinner"></div>
+        <ul class="loading-steps" id="loadingSteps">
+          <li id="ls1"><span class="step-dot"></span>動画ページを取得中…</li>
+          <li id="ls2"><span class="step-dot"></span>字幕データを解析中…</li>
+          <li id="ls3"><span class="step-dot"></span>Gemini AIがマニュアルを執筆中…</li>
+        </ul>
+      </div>
+
+      <!-- RESULT -->
+      <div class="md-output" id="mdOutput" style="display:none;"></div>
+
+      <!-- ERROR -->
+      <div class="error-box" id="errorBox" style="display:none;"></div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ═══════════════════════════════════════════
+  //  STATE
+  // ═══════════════════════════════════════════
+  let currentMode = 'url';
+  let rawMarkdown  = '';
+
+  // ═══════════════════════════════════════════
+  //  INIT
+  // ═══════════════════════════════════════════
+  document.addEventListener('DOMContentLoaded', () => {
+    const s = loadSettings();
+    if (s.gasUrl) document.getElementById('gasUrl').value = s.gasUrl;
+    if (s.apiKey) document.getElementById('apiKey').value = s.apiKey;
+
+    renderCreators();
+    renderHistory();
+
+    document.getElementById('inputArea').addEventListener('input', onInputChange);
+  });
+
+  // ═══════════════════════════════════════════
+  //  SETTINGS
+  // ═══════════════════════════════════════════
+  function toggleSettings() {
+    document.getElementById('settingsBar').classList.toggle('open');
+  }
+  function saveSettings() {
+    const gasUrl = document.getElementById('gasUrl').value.trim();
+    const apiKey = document.getElementById('apiKey').value.trim();
+    localStorage.setItem('t2m_settings', JSON.stringify({ gasUrl, apiKey }));
+    showToast('設定を保存しました ✓');
+    document.getElementById('settingsBar').classList.remove('open');
+  }
+  function loadSettings() {
+    try { return JSON.parse(localStorage.getItem('t2m_settings') || '{}'); }
+    catch { return {}; }
+  }
+
+  // ═══════════════════════════════════════════
+  //  MODE SWITCH
+  // ═══════════════════════════════════════════
+  function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('tabUrl').classList.toggle('active', mode === 'url');
+    document.getElementById('tabText').classList.toggle('active', mode === 'text');
+    const area = document.getElementById('inputArea');
+    area.value = '';
+    area.placeholder = mode === 'url'
+      ? 'https://www.youtube.com/watch?v=…'
+      : 'YouTubeの字幕や文字起こしテキストをここに貼り付けてください…';
+    document.getElementById('vidBadge').classList.remove('show');
+  }
+
+  // ═══════════════════════════════════════════
+  //  INPUT CHANGE → detect video ID
+  // ═══════════════════════════════════════════
+  function onInputChange() {
+    if (currentMode !== 'url') return;
+    const val = document.getElementById('inputArea').value;
+    const id  = extractVideoId(val);
+    const badge = document.getElementById('vidBadge');
+    if (id) {
+      document.getElementById('vidId').textContent = '動画ID: ' + id;
+      badge.classList.add('show');
+    } else {
+      badge.classList.remove('show');
+    }
+  }
+
+  function extractVideoId(url) {
+    const patterns = [
+      /[?&]v=([a-zA-Z0-9_-]{11})/,
+      /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+      /\/embed\/([a-zA-Z0-9_-]{11})/,
+      /\/shorts\/([a-zA-Z0-9_-]{11})/,
+    ];
+    for (const p of patterns) {
+      const m = url.match(p);
+      if (m) return m[1];
+    }
+    return null;
+  }
+
+  // ═══════════════════════════════════════════
+  //  GENERATE
+  // ═══════════════════════════════════════════
+  async function generate() {
+    const s        = loadSettings();
+    const gasUrl   = s.gasUrl  || document.getElementById('gasUrl').value.trim();
+    const apiKey   = s.apiKey  || document.getElementById('apiKey').value.trim();
+    const urlOrText = document.getElementById('inputArea').value.trim();
+
+    if (!gasUrl)    return showToast('⚠️ 設定からGAS URLを登録してください');
+    if (!apiKey)    return showToast('⚠️ 設定からGemini APIキーを登録してください');
+    if (!urlOrText) return showToast('⚠️ URLまたはテキストを入力してください');
+
+    setUIState('loading');
+    animateLoadingSteps();
+    rawMarkdown = '';
+
+    try {
+      const res = await fetch(gasUrl, {
+        method:   'POST',
+        redirect: 'follow',
+        headers:  { 'Content-Type': 'text/plain;charset=utf-8' },
+        body:     JSON.stringify({ urlOrText, apiKey })
+      });
+
+      if (!res.ok) throw new Error(`通信エラー: HTTP ${res.status}`);
+
+      const data = await res.json();
+
+      if (data.success) {
+        rawMarkdown = data.text;
+        renderMarkdown(data.text);
+        saveHistory(urlOrText);
+        setUIState('result');
+        showToast('✓ マニュアルを生成しました');
+      } else {
+        setUIState('error', data.error || '不明なエラーが発生しました。');
+      }
+    } catch (err) {
+      setUIState('error', err.message);
+    }
+  }
+
+  // ═══════════════════════════════════════════
+  //  LOADING ANIMATION
+  // ═══════════════════════════════════════════
+  let loadingTimer = null;
+  function animateLoadingSteps() {
+    const steps = ['ls1','ls2','ls3'];
+    steps.forEach(id => {
+      const el = document.getElementById(id);
+      el.className = '';
+    });
+    let i = 0;
+    clearInterval(loadingTimer);
+    loadingTimer = setInterval(() => {
+      if (i > 0) document.getElementById(steps[i-1]).className = 'done';
+      if (i < steps.length) {
+        document.getElementById(steps[i]).className = 'active';
+        i++;
+      } else {
+        clearInterval(loadingTimer);
+      }
+    }, 1800);
+  }
+
+  // ═══════════════════════════════════════════
+  //  UI STATE
+  // ═══════════════════════════════════════════
+  function setUIState(state, errorMsg) {
+    const btn = document.getElementById('genBtn');
+    document.getElementById('emptyState').style.display   = 'none';
+    document.getElementById('loadingWrap').classList.remove('show');
+    document.getElementById('mdOutput').style.display     = 'none';
+    document.getElementById('errorBox').style.display     = 'none';
+    document.getElementById('outputActions').style.display = 'none';
+
+    if (state === 'loading') {
+      document.getElementById('loadingWrap').classList.add('show');
+      btn.disabled = true;
+      btn.textContent = '生成中…';
+    } else if (state === 'result') {
+      document.getElementById('mdOutput').style.display = 'block';
+      document.getElementById('outputActions').style.display = 'flex';
+      btn.disabled = false;
+      btn.textContent = 'マニュアルを生成 ✨';
+      clearInterval(loadingTimer);
+    } else if (state === 'error') {
+      const box = document.getElementById('errorBox');
+      box.style.display = 'block';
+      box.innerHTML = `<strong>⚠️ エラーが発生しました</strong>${errorMsg}`;
+      btn.disabled = false;
+      btn.textContent = 'マニュアルを生成 ✨';
+      clearInterval(loadingTimer);
+    }
+  }
+
+  // ═══════════════════════════════════════════
+  //  MARKDOWN RENDERER
+  // ═══════════════════════════════════════════
+  function renderMarkdown(text) {
+    let html = text
+      // Escape HTML
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      // H1
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      // H2 with step detection
+      .replace(/^## (Step \d+[：:].+)$/gm, (_, t) =>
+        `<h2><span class="step-badge">▶</span>${t}</h2>`)
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      // H3, H4
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
+      // Bold
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      // Italic
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      // Inline code
+      .replace(/`(.+?)`/g, '<code>$1</code>')
+      // Blockquote
+      .replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>')
+      // Unordered list
+      .replace(/^[\-\*] (.+)$/gm, '<li>$1</li>')
+      // Ordered list
+      .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+      // HR
+      .replace(/^---$/gm, '<hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">')
+      // Paragraphs
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/\n/g, '<br>');
+
+    // Wrap loose <li> in <ul>
+    html = html.replace(/(<li>.*?<\/li>)+/gs, m => `<ul>${m}</ul>`);
+
+    document.getElementById('mdOutput').innerHTML = '<p>' + html + '</p>';
+  }
+
+  // ═══════════════════════════════════════════
+  //  OUTPUT ACTIONS
+  // ═══════════════════════════════════════════
+  function copyOutput() {
+    if (!rawMarkdown) return;
+    navigator.clipboard.writeText(rawMarkdown).then(() => showToast('クリップボードにコピーしました ✓'));
+  }
+
+  function downloadOutput() {
+    if (!rawMarkdown) return;
+    const blob = new Blob([rawMarkdown], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'manual_' + new Date().toISOString().slice(0,10) + '.md';
+    a.click();
+  }
+
+  function clearOutput() {
+    rawMarkdown = '';
+    document.getElementById('mdOutput').style.display   = 'none';
+    document.getElementById('outputActions').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'flex';
+  }
+
+  // ═══════════════════════════════════════════
+  //  CREATORS
+  // ═══════════════════════════════════════════
+  function getCreators() {
+    try { return JSON.parse(localStorage.getItem('t2m_creators') || '[]'); }
+    catch { return []; }
+  }
+  function saveCreators(list) { localStorage.setItem('t2m_creators', JSON.stringify(list)); }
+
+  function addCreator() {
+    const input = document.getElementById('newCreator');
+    const name = input.value.trim();
+    if (!name) return;
+    const list = getCreators();
+    if (list.includes(name)) { showToast('すでに登録済みです'); return; }
+    list.push(name);
+    saveCreators(list);
+    input.value = '';
+    renderCreators();
+  }
+
+  function deleteCreator(name) {
+    const list = getCreators().filter(c => c !== name);
+    saveCreators(list);
+    renderCreators();
+  }
+
+  function renderCreators() {
+    const list = getCreators();
+    const container = document.getElementById('creatorList');
+    document.getElementById('creatorCount').textContent = list.length;
+    if (list.length === 0) {
+      container.innerHTML = '<div class="history-empty">登録なし</div>';
+      return;
+    }
+    container.innerHTML = list.map(name =>
+      `<div class="creator-item">
+        <span>👤 ${esc(name)}</span>
+        <button class="creator-del" onclick="deleteCreator('${esc(name)}')" title="削除">×</button>
+      </div>`
+    ).join('');
+  }
+
+  // ═══════════════════════════════════════════
+  //  HISTORY
+  // ═══════════════════════════════════════════
+  function getHistory() {
+    try { return JSON.parse(localStorage.getItem('t2m_history') || '[]'); }
+    catch { return []; }
+  }
+
+  function saveHistory(input) {
+    const list = getHistory();
+    const isUrl = input.match(/youtube\.com|youtu\.be/);
+    const summary = isUrl ? input : (input.slice(0, 30) + '…');
+    list.unshift({ date: new Date().toLocaleString('ja-JP'), summary });
+    if (list.length > 15) list.pop();
+    localStorage.setItem('t2m_history', JSON.stringify(list));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = getHistory();
+    const container = document.getElementById('historyList');
+    document.getElementById('histCount').textContent = list.length;
+    if (list.length === 0) {
+      container.innerHTML = '<div class="history-empty">履歴なし</div>';
+      return;
+    }
+    container.innerHTML = list.map(item =>
+      `<div class="history-item">
+        <div class="history-date">${item.date}</div>
+        📄 ${esc(item.summary)}
+      </div>`
+    ).join('');
+  }
+
+  // ═══════════════════════════════════════════
+  //  UTILS
+  // ═══════════════════════════════════════════
+  function showToast(msg, duration = 2500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
